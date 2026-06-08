@@ -1,159 +1,178 @@
-Got it — here is the **clean, correct, step-by-step flow for your CURRENT setup (no abstraction, just practical working steps).**
+# 🖨️ IPP Virtual Printer Setup (Containerised System)
+
+This system now runs inside a **Docker container**, meaning:
+
+* No manual Node.js setup required
+* Same behavior across Windows / Linux
+* Print jobs persist via mounted volume
+* IPP + TCP + API all exposed from container
 
 ---
 
-# 🖨️ IPP Virtual Printer Setup (Current System)
+# 🚀 QUICK START (DOCKER)
 
-## 🔹 STEP 1 — Start your Node IPP Server
-
-Run:
+## 🔹 STEP 1 — Build Image
 
 ```bash
-node server.js
-
+docker build -t printit-emulator .
 ```
 
-You should see:
+---
+
+## 🔹 STEP 2 — Run Container
+
+### Windows (PowerShell)
+
+```bash
+docker run -d ^
+  --name printit ^
+  -p 3000:3000 ^
+  -p 9100:9100 ^
+  -p 8631:8631 ^
+  -v %cd%/jobs:/app/jobs ^
+  printit-emulator
+```
+
+### Linux / macOS
+
+```bash
+docker run -d \
+  --name printit \
+  -p 3000:3000 \
+  -p 9100:9100 \
+  -p 8631:8631 \
+  -v $(pwd)/jobs:/app/jobs \
+  printit-emulator
+```
+
+---
+
+## 🔹 STEP 3 — Verify Container is Running
+
+```bash
+docker ps
+```
+
+---
+
+## 🔹 STEP 4 — Check Logs
+
+```bash
+docker logs -f printit
+```
+
+Expected output:
 
 ```text
 IPP server listening on 8631
 Printer emulator listening on 9100
 API running on port 3000
-
 ```
-
-Leave this running.
 
 ---
 
-## 🔹 STEP 2 — Find your correct IP
+# 🖨️ IPP Virtual Printer Setup (Windows Client Side)
 
-Run:
+Even though backend is containerised, Windows connects the same way.
+
+---
+
+## 🔹 STEP 5 — Find Your Machine IP
+
+Run on host machine:
 
 ```bash
 ipconfig
-
 ```
 
-Use ONLY this interface:
+Find:
 
 ```text
 Wireless LAN adapter Wi-Fi
-IPv4 Address: <yourip>
-
-```
-
-So your printer URL base becomes:
-
-```text
-http://<yourip>
-
+IPv4 Address: <your-ip>
 ```
 
 ---
 
-## 🔹 STEP 3 — Confirm IPP endpoint
+## 🔹 STEP 6 — IPP Endpoint (IMPORTANT)
 
-Your printer endpoint is:
+Your printer endpoint becomes:
 
 ```text
-http://<yourip>/ipp/print
-
+http://<your-ip>:8631/ipp/print
 ```
-
-This is what Windows will connect to.
 
 ---
 
-## 🔹 STEP 4 — Add Printer in Windows
+## 🔹 STEP 7 — Add Printer in Windows
 
 Go to:
 
 ```text
 Settings → Bluetooth & Devices → Printers & Scanners → Add Device
-
 ```
 
 ---
 
-## 🔹 STEP 5 — Manual Add Flow
+## 🔹 STEP 8 — Manual Add Flow
 
 Click:
 
 ```text
 The printer that I want isn't listed
-
 ```
 
-Then choose:
+Then select:
 
 ```text
 Select a shared printer by name
-
 ```
 
 ---
 
-## 🔹 STEP 6 — Enter IPP URL
+## 🔹 STEP 9 — Enter IPP URL
 
 Paste:
 
 ```text
-http://<yourip>/ipp/print
-
+http://<your-ip>:8631/ipp/print
 ```
 
-Click Next.
+Click **Next**
 
 ---
 
-## 🔹 STEP 7 — Choose Driver
+## 🔹 STEP 10 — Choose Driver
 
-In the driver selection screen:
-
-Choose:
+Select:
 
 ```text
 Generic → Text Only
-
 ```
 
-*(or)*
+OR (if available):
 
 ```text
-Microsoft IPP Class Driver (if available)
-
+Microsoft IPP Class Driver
 ```
-
-But for your emulator:
-
-* ✔️ **Generic → Text Only** works as a solid fallback.
-* ✔️ **IPP Class Driver** is ideal when completely stable.
 
 ---
 
-## 🔹 STEP 8 — Finish Setup
+## 🔹 STEP 11 — Finish Setup
 
-Give it a name:
+Printer name:
 
 ```text
 printIt Virtual Printer
-
 ```
 
-Click Finish.
+Finish setup.
 
 ---
 
-## 🔹 STEP 9 — Test Print
+# 🧪 TEST PRINT FLOW
 
-Now, print a test page.
-
----
-
-# 🔥 WHAT SHOULD HAPPEN IN YOUR NODE SERVER
-
-You should see logs like:
+When you print a test page, your container logs should show:
 
 ```text
 IPP REQUEST
@@ -163,7 +182,50 @@ IPP REQUEST
 Operation: Print-Job
 PRINT JOB RECEIVED
 Saved print job: <uuid>
+```
 
+---
+
+# 📁 WHERE FILES ARE SAVED (IMPORTANT)
+
+All print jobs are stored on your HOST machine:
+
+```text
+./jobs/
+```
+
+Inside container:
+
+```text
+/app/jobs/
+```
+
+---
+
+# 🧠 WHAT CHANGED (NOW CONTAINERISED)
+
+| Feature      | Before         | Now              |
+| ------------ | -------------- | ---------------- |
+| Runtime      | Node.js local  | Docker container |
+| File storage | Local disk     | Volume mounted   |
+| Ports        | manual         | Docker exposed   |
+| Deployment   | OS dependent   | portable         |
+| Setup        | manual install | single command   |
+
+---
+
+# ⚡ OPTIONAL DEBUG COMMANDS
+
+### Enter container:
+
+```bash
+docker exec -it printit sh
+```
+
+### Check job files:
+
+```bash
+ls /app/jobs
 ```
 
 ---
