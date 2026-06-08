@@ -6,16 +6,17 @@ export function startDiscovery(config) {
 
     bonjour.publish({
         name: config.printerName,
-        type: "printer",
-        port: config.port,
+        type: "ipp",
+        port: config.ippPort,
         txt: {
-            note: "printIt Virtual Printer",
-            product: "(printIt Emulator)",
-            ty: config.printerName
+            ty: config.printerName,
+            note: "printIt Emulator",
+            product: "(Virtual Printer)",
+            rp: "ipp/print"
         }
     });
 
-    console.log("mDNS printer discovery enabled");
+    console.log("IPP discovery enabled");
 
     return bonjour;
 }

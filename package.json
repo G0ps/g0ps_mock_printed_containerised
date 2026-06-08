@@ -12,6 +12,7 @@
   "dependencies": {
     "bonjour": "^3.5.1",
     "express": "^5.2.1",
+    "ipp": "^1.1.0",
     "uuid": "^14.0.0"
   }
 }
