@@ -2,6 +2,7 @@ import fs from "fs";
 import express from "express";
 
 import { startTCPServer } from "./core/tcpServer.js";
+import { startDiscovery } from "./core/discovery.js";
 
 const app = express();
 
@@ -14,6 +15,10 @@ if (!fs.existsSync(config.saveDirectory)) {
 }
 
 startTCPServer(config);
+
+if (config.discovery) {
+    startDiscovery(config);
+}
 
 app.get("/status", (req, res) => {
     res.json({
