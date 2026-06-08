@@ -19,6 +19,8 @@ export function startTCPServer(config) {
 
             const buffer = Buffer.concat(chunks);
 
+            fs.mkdirSync(config.saveDirectory, { recursive: true });
+
             const filePath = path.join(
                 config.saveDirectory,
                 `${jobId}.prn`
@@ -36,10 +38,8 @@ export function startTCPServer(config) {
 
     });
 
-    server.listen(config.port, () => {
-        console.log(
-            `Printer emulator listening on port ${config.port}`
-        );
+    server.listen(config.port, "0.0.0.0", () => {
+        console.log(`Printer emulator listening on port ${config.port}`);
     });
 
     return server;

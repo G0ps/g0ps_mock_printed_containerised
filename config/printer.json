@@ -1,10 +1,9 @@
-
 {
   "printerName": "printIt Virtual Printer",
-  "host": "10.56.5.103",
+  "host": "localhost",
   "port": 9100,
   "ippPort": 8631,
-  "saveDirectory": "./jobs",
+  "saveDirectory": "/app/jobs",
   "status": "ONLINE",
-  "discovery": true
+  "discovery": false
 }

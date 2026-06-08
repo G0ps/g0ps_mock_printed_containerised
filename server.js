@@ -11,12 +11,10 @@ const config = JSON.parse(
     fs.readFileSync("./config/printer.json")
 );
 
-if (!fs.existsSync(config.saveDirectory)) {
-    fs.mkdirSync(config.saveDirectory);
-}
+// ✅ ensure absolute container path exists
+fs.mkdirSync(config.saveDirectory, { recursive: true });
 
 startTCPServer(config);
-
 startIPPServer(config);
 
 if (config.discovery) {
@@ -30,6 +28,6 @@ app.get("/status", (req, res) => {
     });
 });
 
-app.listen(3000, () => {
+app.listen(3000, "0.0.0.0", () => {
     console.log("API running on port 3000");
 });

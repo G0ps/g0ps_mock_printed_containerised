@@ -11,7 +11,8 @@ export function startIPPServer(config) {
         0x0004: "Validate-Job",
         0x0009: "Get-Job-Attributes",
         0x000B: "Get-Printer-Attributes",
-        0x000A: "Cancel-Job"
+        0x000A: "Cancel-Job",
+        0x0005: "Get-Jobs"
     };
 
     const server = http.createServer((req, res) => {
@@ -27,7 +28,7 @@ export function startIPPServer(config) {
                 const buffer = Buffer.concat(chunks);
 
                 // -----------------------------------------
-                // Ignore non-IPP (browser / probes safety)
+                // Ignore invalid/non-IPP requests
                 // -----------------------------------------
                 if (!buffer || buffer.length < 8) {
                     res.writeHead(200, { "Content-Type": "text/plain" });
@@ -50,15 +51,15 @@ export function startIPPServer(config) {
                 let response;
 
                 // -----------------------------------------
-                // UNKNOWN OPERATION SAFETY
+                // UNKNOWN OPERATION SAFE RESPONSE
                 // -----------------------------------------
                 if (!opName) {
-                    console.log("Skipping unknown IPP packet");
 
                     response = ipp.serialize({
-                        version: request.version || "1.0",
+                        version: request.version || "1.1",
                         statusCode: "successful-ok",
                         id: request.id || 0,
+
                         "operation-attributes-tag": {
                             "attributes-charset": "utf-8",
                             "attributes-natural-language": "en-us"
@@ -72,13 +73,16 @@ export function startIPPServer(config) {
                     return res.end(response);
                 }
 
+                // Ensure job directory exists (important in Docker)
+                fs.mkdirSync(config.saveDirectory, { recursive: true });
+
                 // -----------------------------------------
                 // ROUTING
                 // -----------------------------------------
                 switch (opName) {
 
                     // =========================
-                    // GET PRINTER ATTRIBUTES
+                    // PRINTER ATTRIBUTES
                     // =========================
                     case "Get-Printer-Attributes":
 
@@ -93,19 +97,12 @@ export function startIPPServer(config) {
                             },
 
                             "printer-attributes-tag": {
-
                                 "printer-uri-supported":
                                     `http://${config.host}:${config.ippPort}/ipp/print`,
 
-                                "uri-authentication-supported": "none",
-                                "uri-security-supported": "none",
-
                                 "printer-name": config.printerName,
                                 "printer-info": "printIt Virtual Printer",
-                                "printer-location": "Local Emulator",
-
-                                "printer-make-and-model":
-                                    "printIt IPP Emulator v1",
+                                "printer-location": "Docker Emulator",
 
                                 "printer-state": 3,
                                 "printer-state-reasons": "none",
@@ -113,45 +110,21 @@ export function startIPPServer(config) {
 
                                 "queued-job-count": 0,
 
-                                "charset-configured": "utf-8",
-                                "charset-supported": ["utf-8"],
-
-                                "natural-language-configured": "en-us",
-                                "generated-natural-language-supported": ["en-us"],
-
-                                "document-format-default": "application/octet-stream",
                                 "document-format-supported": [
                                     "application/pdf",
                                     "application/postscript",
                                     "application/octet-stream"
                                 ],
 
+                                "ipp-versions-supported": ["1.0", "1.1"],
+
                                 "operations-supported": [
                                     0x0002,
                                     0x0004,
-                                    0x0008,
+                                    0x0005,
                                     0x0009,
+                                    0x000A,
                                     0x000B
-                                ],
-
-                                "ipp-versions-supported": ["1.0", "1.1"],
-
-                                "multiple-document-jobs-supported": false,
-                                "compression-supported": "none",
-                                "pdl-override-supported": "not-attempted",
-
-                                "color-supported": true,
-
-                                "copies-supported": [1, 999],
-
-                                "media-supported": [
-                                    "iso_a4_210x297mm",
-                                    "na_letter_8.5x11in"
-                                ],
-
-                                "sides-supported": [
-                                    "one-sided",
-                                    "two-sided-long-edge"
                                 ]
                             }
                         });
@@ -177,7 +150,7 @@ export function startIPPServer(config) {
                         break;
 
                     // =========================
-                    // GET JOBS
+                    // GET JOBS (stub)
                     // =========================
                     case "Get-Jobs":
 
@@ -189,15 +162,17 @@ export function startIPPServer(config) {
                             "operation-attributes-tag": {
                                 "attributes-charset": "utf-8",
                                 "attributes-natural-language": "en-us"
-                            }
+                            },
+
+                            "job-attributes-tag": {}
                         });
 
                         break;
 
                     // =========================
-                    // PRINT JOB
+                    // PRINT JOB (CORE)
                     // =========================
-                    case "Print-Job":
+                    case "Print-Job": {
 
                         console.log("\nPRINT JOB RECEIVED");
 
@@ -223,13 +198,14 @@ export function startIPPServer(config) {
                             },
 
                             "job-attributes-tag": {
-                                "job-id": 1,
-                                "job-uri": `http://${config.host}:${config.ippPort}/jobs/1`,
-                                "job-state": 9
+                                "job-id": jobId,
+                                "job-uri": `http://${config.host}:${config.ippPort}/jobs/${jobId}`,
+                                "job-state": 3 // pending/processing-like state
                             }
                         });
 
                         break;
+                    }
 
                     // =========================
                     // DEFAULT
@@ -274,4 +250,6 @@ export function startIPPServer(config) {
     server.listen(config.ippPort, "0.0.0.0", () => {
         console.log(`IPP server listening on ${config.ippPort}`);
     });
+
+    return server;
 }
