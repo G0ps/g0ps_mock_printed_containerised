@@ -1,0 +1,6 @@
+{
+  "printerName": "printIt Virtual Printer",
+  "port": 9100,
+  "saveDirectory": "./jobs",
+  "status": "ONLINE"
+}
