@@ -5,5 +5,10 @@
   "ippPort": 8631,
   "saveDirectory": "/app/jobs",
   "status": "ONLINE",
-  "discovery": false
+  "discovery": false,
+  "maxConcurrentJobs": 1,
+  "printSpeedPagesPerSecond": 0.5,
+  "simulateErrors": true,
+  "errorProbability": 0.08,
+  "retryLimit": 3
 }
